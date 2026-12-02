@@ -2246,135 +2246,47 @@ body.dark .break-alarm-permission-text.ok {
     flex-direction: column;
     justify-content: flex-start;
 }
-.client-endorsement-field > label {
-    margin-top: 10px;
-    margin-bottom: 8px;
-    font-size: 15px;
-    font-weight: 600;
-}
-.client-endorsement-options {
-    position: relative;
-    display: inline-flex;
-    width: fit-content;
-    min-width: 168px;
-    padding: 4px;
-    border-radius: 13px;
-    isolation: isolate;
-    background: var(--glass-bg);
-    border: 1px solid var(--glass-border);
-    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(180%);
-    backdrop-filter: blur(var(--glass-blur)) saturate(180%);
-    box-shadow: 
-        inset 0 1px 1px rgba(255, 255, 255, 0.5),
-        inset 0 -1px 3px rgba(0, 0, 0, 0.06),
-        0 6px 18px rgba(15, 23, 42, 0.08);
-    transition: box-shadow 0.25s ease;
-}
-/* the liquid "blob" that glides between Yes / No */
-.client-endorsement-options::before {
-    content: "";
-    position: absolute;
-    z-index: 0;
-    top: 4px;
-    left: 4px;
-    width: calc(50% - 4px);
-    height: calc(100% - 8px);
-    border-radius: 10px;
-    background: linear-gradient(135deg, rgba(34, 197, 94, 0.88), rgba(16, 163, 116, 0.88));
-    box-shadow: 
-        inset 0 1px 1px rgba(255, 255, 255, 0.55),
-        inset 0 -6px 10px rgba(0, 0, 0, 0.08),
-        0 2px 6px rgba(0, 0, 0, 0.12);
-    transition: 
-        transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1),
-        background 0.35s ease,
-        box-shadow 0.35s ease,
-        border-radius 0.4s ease;
-}
-/* liquid squash-and-stretch while the blob is mid-flight */
-.client-endorsement-options:active::before {
-    border-radius: 14px;
-}
-.client-endorsement-options:has(input[value="No"]:checked)::before {
-    transform: translateX(100%);
-    background: linear-gradient(135deg, rgba(248, 113, 113, 0.9), rgba(220, 38, 38, 0.88));
-    box-shadow: 
-        inset 0 1px 1px rgba(255, 255, 255, 0.55),
-        inset 0 -6px 10px rgba(0, 0, 0, 0.08),
-        0 2px 6px rgba(0, 0, 0, 0.12);
-}
-.client-endorsement-options .ce-option {
-    position: relative;
-    z-index: 1;
-    flex: 1 1 50%;
-    display: inline-flex !important;
-    flex-direction: row !important;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    margin: 0 !important;
-    padding: 8px 16px;
-    border-radius: 10px;
-    font-size: 13px;
-    font-weight: 600;
-    white-space: nowrap;
-    cursor: pointer;
-    color: #6b7684;
-    transition: color 0.2s ease, transform 0.15s ease;
-}
-.client-endorsement-options .ce-option:hover {
-    color: #3d4652;
-}
-.client-endorsement-options .ce-option:active {
-    transform: scale(0.97);
-}
-.client-endorsement-options .ce-option:has(input:checked) {
-    color: #ffffff;
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
-}
-.client-endorsement-options .ce-option input[type="radio"] {
-    position: absolute;
-    opacity: 0;
-    width: 0;
-    height: 0;
+/* Client Endorsement uses the same Yes / No toggle as Outbound Call.
+   The negative margins on .segmented-toggle are tuned for the inline
+   Outbound Call row, so they are reset here. */
+.client-endorsement-field .segmented-toggle {
+    display: flex;
+    width: 100%;
     margin: 0;
 }
-.client-endorsement-options .ce-option span::before {
-    content: "";
-    display: inline-block;
-    width: 0;
-    height: 13px;
-    background-size: 13px 13px;
-    background-repeat: no-repeat;
-    background-position: center;
-    opacity: 0;
-    margin-right: 0;
-    vertical-align: -2px;
-    transition: width 0.2s ease, margin-right 0.2s ease, opacity 0.2s ease;
+/* Same height as the Case Status dropdown, options share the full width */
+.client-endorsement-field label.segmented-option {
+    flex: 1 1 0;
+    box-sizing: border-box;
+    height: 38px;
+    margin: 0;
+    padding: 0 12px;
+    font-size: 13px;
 }
-.client-endorsement-options .ce-option:has(input[value="Yes"]:checked) span::before {
-    width: 13px;
-    margin-right: 6px;
-    opacity: 1;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'%3E%3C/polyline%3E%3C/svg%3E");
-}
-.client-endorsement-options .ce-option:has(input[value="No"]:checked) span::before {
-    width: 13px;
-    margin-right: 6px;
-    opacity: 1;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cline x1='18' y1='6' x2='6' y2='18'%3E%3C/line%3E%3Cline x1='6' y1='6' x2='18' y2='18'%3E%3C/line%3E%3C/svg%3E");
-}
-@media (prefers-reduced-motion: reduce) {
-    .client-endorsement-options::before {
-        transition: none;
-    }
+.client-endorsement-field label.segmented-option:not(:has(input:checked)) {
+    color: #8b95a3;
 }
 /* =========================================================
-   MOBILE
+   EMAIL ESCALATION — BUSINESS ZONE / CITY & EXCHANGE / SEARCH ROW
    ========================================================= */
+.case-zone-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    gap: 0 16px;
+    align-items: end;
+}
+.case-zone-row .case-search-button {
+    margin-top: 0;
+    height: 40px;
+    white-space: nowrap;
+    justify-content: center;
+}
 @media (max-width: 700px) {
-    .client-endorsement-options {
-        width: 100%;
+    .case-zone-row {
+        grid-template-columns: 1fr;
+    }
+    .case-zone-row .case-search-button {
+        margin-top: 12px;
     }
 }
 /* ==========================================
@@ -3505,15 +3417,6 @@ body.dark .active-timer-label,
 body.dark .active-timer-clock {
     color: #d6b98f;
 }
-body.dark .client-endorsement-options .ce-option {
-    color: #9c948d;
-}
-body.dark .client-endorsement-options .ce-option:hover {
-    color: #e9e4df;
-}
-body.dark .client-endorsement-options .ce-option:has(input:checked) {
-    color: #ffffff;
-}
 body.dark select option {
     background: #171514;
     color: #e9e4df;
@@ -3646,4 +3549,128 @@ body.dark .side-notepad-tab:hover {
     box-shadow: 
         6px 6px 24px rgba(214, 185, 143, .22),
         inset 0 1px 0 rgba(255, 255, 255, .2);
+}
+/* =========================================================
+   SELECT ARROW — guaranteed visible in light and dark mode
+   (.case-info-field select uses the `background` shorthand, which
+   wiped the arrow image inside the modal in light mode)
+   ========================================================= */
+html body:not(.dark) select,
+html body:not(.dark) .case-info-field select {
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%2364748b'><path d='M1 4l5 5 5-5H1z'/></svg>");
+    background-repeat: no-repeat;
+    background-position: calc(100% - 14px) center;
+    background-size: 12px 12px;
+}
+html body.dark select,
+html body.dark .case-info-field select {
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%238b95a3'><path d='M1 4l5 5 5-5H1z'/></svg>");
+    background-repeat: no-repeat;
+    background-position: calc(100% - 14px) center;
+    background-size: 12px 12px;
+}
+/* Business Zone / City & Exchange Code are read-only: no text caret or I-beam cursor */
+#caseBusinessZone,
+#caseCityExchange {
+    caret-color: transparent;
+    cursor: default;
+}
+/* Client Endorsement: no phone icon on the Yes / No options */
+.client-endorsement-field .segmented-option span::before {
+    display: none !important;
+    content: none !important;
+    width: 0 !important;
+    margin: 0 !important;
+}
+/* Email Escalation: slightly smaller Address box */
+#caseAddress {
+    box-sizing: border-box;
+    line-height: 1.4;
+    /* 2 lines of text + 8px top/bottom padding + 1px borders */
+    height: calc(2.8em + 18px);
+    min-height: calc(2.8em + 18px);
+}
+/* =========================================================
+   COMPACT FIELDS — Email Escalation, FUSE Notations, Resolved Case Notes
+   ========================================================= */
+:is(#caseInfoModal, #pusoReportModal, #resolvedNotesModal) :is(input:not([type="radio"]), select, textarea) {
+    padding-top: 8px;
+    padding-bottom: 8px;
+    font-size: 12px;
+}
+:is(#caseInfoModal, #pusoReportModal, #resolvedNotesModal) select {
+    min-height: 34px;
+}
+:is(#caseInfoModal, #pusoReportModal, #resolvedNotesModal) .case-zone-row .case-search-button,
+#caseInfoModal .client-endorsement-field label.segmented-option {
+    height: 34px;
+}
+#caseInfoModal .client-endorsement-field label.segmented-option {
+    font-size: 12px;
+}
+/* Email Escalation: date fields match the compact dropdown height */
+#caseInfoModal input[type="date"] {
+    box-sizing: border-box;
+    height: 34px;
+    min-height: 34px;
+    padding-top: 0;
+    padding-bottom: 0;
+    font-size: 12px;
+}
+/* Same fixed height for every single-line field so side-by-side fields line up */
+:is(#caseInfoModal, #pusoReportModal, #resolvedNotesModal) input:not([type="radio"]):not([type="checkbox"]) {
+    box-sizing: border-box;
+    height: 34px;
+    min-height: 34px;
+}
+/* =========================================================
+   HEADER BUTTON TOOLTIPS (Alarm / Theme toggle)
+   The buttons clip their own overflow, so the tooltip lives on a wrapper.
+   ========================================================= */
+.tip-wrap {
+    position: relative;
+    display: flex;
+    flex-shrink: 0;
+}
+.tip-wrap::after {
+    content: attr(data-tip);
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    z-index: 10600;
+    padding: 5px 9px;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+    color: #ffffff;
+    background: rgba(15, 23, 42, 0.88);
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.25);
+    opacity: 0;
+    transform: translateY(-3px);
+    pointer-events: none;
+    transition: opacity 0.15s ease, transform 0.15s ease;
+}
+body.dark .tip-wrap::after {
+    background: rgba(233, 228, 223, 0.95);
+    color: #171514;
+}
+@media (hover: hover) {
+    .tip-wrap:hover::after {
+        opacity: 1;
+        transform: translateY(0);
+        transition-delay: 0.3s;
+    }
+}
+/* keyboard focus only: a mouse click must not leave the tooltip stuck open */
+.tip-wrap:has(:focus-visible)::after {
+    opacity: 1;
+    transform: translateY(0);
+}
+/* hidden right after a click until the pointer leaves the button */
+.tip-wrap.tip-dismissed::after,
+.tip-wrap.tip-dismissed:hover::after {
+    opacity: 0;
+    transition-delay: 0s;
 }
