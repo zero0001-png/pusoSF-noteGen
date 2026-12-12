@@ -2779,6 +2779,350 @@ body.dark .dock-btn::before {
 .dock-btn:hover::before {
     display: flex;
 }
+
+/* =========================================================
+   SCHEDULE VIEWER — dock button + modal
+   ========================================================= */
+.dock-btn-sched {
+    margin-right: 4px;
+}
+.dock-btn-sched::after {
+    content: "";
+    position: absolute;
+    right: 3px;
+    bottom: 3px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #22c55e;
+    border: 2px solid var(--glass-bg-strong);
+    box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.55);
+    animation: schedLivePulse 2s ease-out infinite;
+    pointer-events: none;
+}
+@keyframes schedLivePulse {
+    0%   { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.55); }
+    70%  { box-shadow: 0 0 0 6px rgba(34, 197, 94, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+}
+.dock-btn:hover .dock-icon-sched {
+    animation: dockSchedTick 0.5s ease;
+}
+@keyframes dockSchedTick {
+    0%   { transform: rotate(0deg) scale(1); }
+    40%  { transform: rotate(-14deg) scale(1.1); }
+    100% { transform: rotate(0deg) scale(1); }
+}
+.dock-sched-text {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    border: none;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 11px;
+    line-height: 1.3;
+    text-align: left;
+    white-space: nowrap;
+    padding: 6px 14px;
+    cursor: pointer;
+    border-radius: 999px;
+    border: 1px solid rgba(79, 70, 229, 0.38);
+    background: rgba(99, 102, 241, 0.10);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
+    transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+.dock-sched-text:hover {
+    background: rgba(99, 102, 241, 0.18);
+    border-color: rgba(79, 70, 229, 0.6);
+}
+.dock-sched-text:active { transform: scale(0.98); }
+body.dark .dock-sched-text {
+    border-color: rgba(165, 180, 252, 0.40);
+    background: rgba(129, 140, 248, 0.14);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+body.dark .dock-sched-text:hover {
+    background: rgba(129, 140, 248, 0.24);
+    border-color: rgba(165, 180, 252, 0.65);
+}
+.dock-sched-text [hidden] { display: none; }
+.dock-sched-text .lbl { opacity: 0.65; font-weight: 600; }
+.dock-sched-text .nm { font-weight: 800; }
+.dock-sched-text .tm { font-weight: 700; color: #4f46e5; }
+body.dark .dock-sched-text .tm { color: #a5b4fc; }
+@media (max-width: 560px) {
+    .dock-sched-text { font-size: 10px; }
+}
+.dock-sched-divider {
+    width: 2px;
+    height: 28px;
+    border-radius: 2px;
+    background: rgba(15, 23, 42, 0.30);
+    margin: 0 4px;
+}
+body.dark .dock-sched-divider {
+    background: rgba(255, 255, 255, 0.30);
+}
+
+#scheduleModal .case-info-modal-content {
+    width: min(1000px, 100%);
+}
+.sched-now-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 14px;
+}
+.sched-now-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid var(--glass-border);
+    background: var(--glass-field-bg);
+}
+.sched-now-card .sched-now-icon {
+    flex: 0 0 auto;
+    width: 38px;
+    height: 38px;
+}
+.sched-now-card .sched-now-icon svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3));
+}
+.sched-now-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    opacity: 0.6;
+}
+.sched-now-name {
+    font-size: 17px;
+    font-weight: 800;
+    line-height: 1.2;
+}
+.sched-now-next {
+    font-size: 11px;
+    opacity: 0.65;
+    margin-top: 2px;
+}
+.sched-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+.sched-tabs {
+    display: inline-flex;
+    padding: 3px;
+    gap: 3px;
+    border-radius: 999px;
+    border: 1px solid var(--glass-border);
+    background: var(--glass-field-bg);
+}
+.sched-tab {
+    border: none;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 6px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    opacity: 0.7;
+    transition: background 0.15s ease, opacity 0.15s ease, color 0.15s ease;
+}
+.sched-tab:hover { opacity: 1; }
+.sched-tab.active {
+    opacity: 1;
+    color: #fff;
+    background: linear-gradient(135deg, #6366f1, #3b82f6);
+    box-shadow: 0 2px 8px rgba(79, 70, 229, 0.35);
+}
+.sched-highlight {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 600;
+}
+.sched-highlight select {
+    width: auto;
+    min-width: 150px;
+    padding: 6px 10px;
+    font-size: 12px;
+}
+.sched-table-wrap {
+    --sched-surface: #f8fafc;
+    --sched-head: #e2e8f0;
+    --sched-line: rgba(15, 23, 42, 0.26);
+    --sched-line-strong: rgba(15, 23, 42, 0.40);
+    --sched-today: rgba(99, 102, 241, 0.13);
+    --sched-today-head: #c7d2fe;
+    --sched-today-head-text: #3730a3;
+    --sched-rowhl: rgba(99, 102, 241, 0.10);
+    max-height: min(52vh, 560px);
+    overflow: auto;
+    border-radius: 12px;
+    border: 1px solid var(--sched-line-strong);
+    background: var(--sched-surface);
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+body.dark .sched-table-wrap {
+    --sched-surface: #171514;
+    --sched-head: #1f1c1a;
+    --sched-line: rgba(233, 228, 223, 0.18);
+    --sched-line-strong: rgba(233, 228, 223, 0.30);
+    --sched-today: rgba(214, 185, 143, 0.11);
+    --sched-today-head: #3a3127;
+    --sched-today-head-text: #d6b98f;
+    --sched-rowhl: rgba(214, 185, 143, 0.10);
+}
+.sched-table {
+    width: 100%;
+    table-layout: fixed;
+    min-width: 900px;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 11.5px;
+    text-align: center;
+}
+.sched-table th,
+.sched-table td {
+    padding: 7px 4px;
+    border-right: 1px solid var(--sched-line);
+    border-bottom: 1px solid var(--sched-line);
+    white-space: nowrap;
+}
+.sched-table tr > *:last-child { border-right: none; }
+.sched-table tbody tr:last-child > * { border-bottom: none; }
+.sched-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    background: var(--sched-head);
+    border-bottom: 1px solid var(--sched-line-strong);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    font-weight: 800;
+}
+.sched-table th.sched-time,
+.sched-table td.sched-time {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    background: var(--sched-head);
+    border-right: 1px solid var(--sched-line-strong);
+    font-weight: 700;
+    text-align: center;
+    width: 96px;
+}
+.sched-table thead th.sched-time { z-index: 4; }
+.sched-table td { font-weight: 600; background-color: var(--sched-surface); }
+.sched-table td.sched-today-col {
+    background-image: linear-gradient(var(--sched-today), var(--sched-today));
+}
+.sched-table thead th.sched-today-col {
+    background: var(--sched-today-head);
+    color: var(--sched-today-head-text);
+}
+.sched-table tr.sched-now-row-hl td.sched-time {
+    box-shadow: inset 4px 0 0 #6366f1;
+    color: #4338ca;
+    background: var(--sched-head);
+}
+body.dark .sched-table tr.sched-now-row-hl td.sched-time { color: #c7d2fe; }
+.sched-table tr.sched-now-row-hl td:not(.sched-time):not(.sched-now-cell):not(.sched-match) {
+    background-image: linear-gradient(var(--sched-rowhl), var(--sched-rowhl));
+}
+.sched-table td.sched-match {
+    background-image: none;
+    background-color: rgba(245, 158, 11, 0.32);
+}
+.sched-table td.sched-now-cell {
+    background-image: linear-gradient(135deg, #4f46e5, #2563eb);
+    background-color: #4f46e5;
+    color: #fff;
+    font-weight: 800;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+    box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.55), 0 0 0 2px #4f46e5;
+    position: relative;
+    z-index: 1;
+}
+.sched-table td.sched-next-cell::before {
+    content: "NEXT" !important;
+}
+.sched-table td.sched-now-cell::before {
+    content: "NOW";
+    margin-right: 4px;
+    padding: 1px 4px;
+    border-radius: 6px;
+    font-size: 8px;
+    letter-spacing: 0.08em;
+    text-shadow: none;
+    color: #4338ca;
+    background: #fff;
+}
+/* ---- Dark mode: match the app's warm dark palette (replaces indigo accents) ---- */
+body.dark .dock-sched-text {
+    border-color: rgba(214, 185, 143, 0.40);
+    background: rgba(214, 185, 143, 0.10);
+    box-shadow: inset 0 1px 0 rgba(233, 228, 223, 0.05);
+}
+body.dark .dock-sched-text:hover {
+    background: rgba(214, 185, 143, 0.18);
+    border-color: rgba(214, 185, 143, 0.65);
+}
+body.dark .dock-sched-text .tm { color: #d6b98f; }
+body.dark .dock-sched-divider { background: rgba(233, 228, 223, 0.30); }
+body.dark .sched-tab.active {
+    color: #1a1613;
+    background: linear-gradient(135deg, #e2c9a2, #c9a56d);
+    box-shadow: 0 2px 8px rgba(214, 185, 143, 0.25);
+}
+body.dark .sched-table tr.sched-now-row-hl td.sched-time {
+    box-shadow: inset 4px 0 0 #d6b98f;
+    color: #d6b98f;
+}
+body.dark .sched-table td.sched-match {
+    background-color: rgba(214, 185, 143, 0.30);
+}
+body.dark .sched-table td.sched-now-cell {
+    background-image: linear-gradient(135deg, #e2c9a2, #c9a56d);
+    background-color: #d6b98f;
+    color: #1a1613;
+    text-shadow: none;
+    box-shadow: inset 0 0 0 2px rgba(26, 22, 19, 0.35), 0 0 0 2px #d6b98f;
+}
+body.dark .sched-table td.sched-now-cell::before {
+    color: #d6b98f;
+    background: #1a1613;
+}
+.sched-wall td { padding: 13px 8px; }
+.sched-wall .sched-time small {
+    display: block;
+    font-weight: 500;
+    font-size: 10px;
+    opacity: 0.6;
+}
+.sched-footnote {
+    margin-top: 10px;
+    font-size: 11px;
+    opacity: 0.6;
+}
+@media (max-width: 640px) {
+    .sched-now-row { grid-template-columns: 1fr; }
+}
 /* =========================================================
    SIDE NOTEPAD — FREE-TEXT SCRATCHPAD
    ========================================================= */
