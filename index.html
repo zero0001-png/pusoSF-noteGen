@@ -384,6 +384,16 @@
 <div class="action-dock-trigger">
     <div class="action-dock">
 
+        <!-- SCHEDULE VIEWER (icon is swapped live by updateScheduleIcon()) -->
+        <button type="button" class="dock-btn dock-btn-sched" id="scheduleDockBtn" data-label="Schedule Reporting" data-click="openScheduleModal" aria-label="Open schedule viewer">
+            <span id="scheduleDockIcon" style="display:block;width:34px;height:34px;"></span>
+        </button>
+        <button type="button" class="dock-sched-text" id="scheduleDockText" data-click="openScheduleModal" aria-label="Open schedule viewer">
+            <span id="schedTextAiryn"></span>
+            <span id="schedTextWall" hidden></span>
+        </button>
+        <span class="dock-sched-divider" aria-hidden="true"></span>
+
         <!-- PUSO ADVOCATE REPORT -->
         <button type="button" class="dock-btn" data-label="FUSE Notes" data-click="openPusoReportModal">
     <svg class="dock-icon-fuse" width="34" height="34" viewBox="0 0 34 34" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -446,6 +456,46 @@
                 </defs>
             </svg>
         </button>
+
+    </div>
+</div>
+
+
+<!-- =========================================================
+     SCHEDULE VIEWER MODAL
+     ========================================================= -->
+
+<div id="scheduleModal" class="case-info-modal">
+    <div class="case-info-modal-content">
+
+        <div class="case-info-header">
+            <div class="section-heading">
+                <div class="section-heading-line"></div>
+                <div>
+                    <h2>Schedule Viewer</h2>
+                    <span id="scheduleClock">Reporting schedule</span>
+                </div>
+            </div>
+            <button type="button" class="case-info-close" data-click="closeScheduleModal" aria-label="Close">×</button>
+        </div>
+
+        <div class="sched-now-row" id="scheduleNowCards"></div>
+
+        <div class="sched-toolbar">
+            <div class="sched-tabs" role="tablist">
+                <button type="button" class="sched-tab active" data-click="setScheduleTab" data-arg="airyn" id="schedTabAiryn" role="tab">Airyn Reporting</button>
+                <button type="button" class="sched-tab" data-click="setScheduleTab" data-arg="wall" id="schedTabWall" role="tab">Wall Reporting</button>
+            </div>
+            <label class="sched-highlight">
+                Highlight
+                <select id="scheduleHighlight">
+                    <option value="">Everyone</option>
+                </select>
+            </label>
+        </div>
+
+        <div class="sched-table-wrap" id="scheduleTableWrap"></div>
+        <div class="sched-footnote" id="scheduleFootnote"></div>
 
     </div>
 </div>
@@ -3143,7 +3193,10 @@ const CLICK_ACTIONS = {
     toggleSideNotepad: () => toggleSideNotepad(),
     closeSideNotepad: () => closeSideNotepad(),
     clearSideNotepad: () => clearSideNotepad(),
-    clearBusinessSearch: () => clearBusinessSearch()
+    clearBusinessSearch: () => clearBusinessSearch(),
+    openScheduleModal: () => openScheduleModal(),
+    closeScheduleModal: () => closeScheduleModal(),
+    setScheduleTab: (el) => setScheduleTab(el.dataset.arg)
 };
 
 const CHANGE_ACTIONS = {
@@ -5748,6 +5801,357 @@ function openCitySearchFromCaseInfo() {
     }
 }
 
+
+/* =========================================================
+   SCHEDULE VIEWER
+   - Data transcribed from the Airyn / Wall reporting tables
+   - "Now" is computed in SCHEDULE_TZ (change here if needed)
+   - Dock icon reflects the current Wall Reporting block
+   ========================================================= */
+
+const SCHEDULE_TZ = "Asia/Manila";
+const SCHEDULE_DAYS = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
+
+// Airyn Reporting — hourly. Each day lists [startHour, name]; a name holds until the next start.
+const AIRYN_RUNS = {
+    MON: [[0,"JAVIER"],[1,"MALENAB"],[4,"GUTTIEREZ"],[7,"MARASIGAN"],[10,"BALANON"],[12,"EVANGELISTA"],[14,"APALES"],[17,"GIMENA"],[19,"OBRA"],[22,"JAVIER"]],
+    TUE: [[0,"JAVIER"],[1,"MALENAB"],[4,"GUTTIEREZ"],[7,"MARASIGAN"],[9,"SISON"],[11,"EVANGELISTA"],[13,"APALES"],[16,"FILIPINO"],[19,"OBRA"],[22,"JAVIER"]],
+    WED: [[0,"JAVIER"],[1,"MALENAB"],[4,"BENEJOL"],[7,"MARASIGAN"],[10,"SISON"],[13,"EVANGELISTA"],[16,"APALES"],[18,"FILIPINO"],[20,"OBRA"],[22,"MALENAB"]],
+    THU: [[0,"MALENAB"],[2,"BENEJOL"],[7,"MARASIGAN"],[10,"SISON"],[13,"BALANON"],[15,"GIMENA"],[18,"FILIPINO"],[20,"OBRA"],[22,"GUTTIEREZ"]],
+    FRI: [[0,"GUTTIEREZ"],[4,"BENEJOL"],[7,"MARASIGAN"],[9,"SISON"],[12,"BALANON"],[15,"GIMENA"],[18,"FILIPINO"],[21,"JAVIER"]],
+    SAT: [[0,"JAVIER"],[1,"GUTTIEREZ"],[4,"BENEJOL"],[7,"SISON"],[10,"BALANON"],[13,"EVANGELISTA"],[15,"APALES"],[17,"GIMENA"],[19,"FILIPINO"],[22,"JAVIER"]],
+    SUN: [[0,"JAVIER"],[1,"MALENAB"],[4,"BENEJOL"],[7,"BALANON"],[10,"EVANGELISTA"],[13,"APALES"],[16,"GIMENA"],[19,"OBRA"],[22,"JAVIER"]]
+};
+
+// AIRYN_SCHEDULE[day][hour] -> name
+const AIRYN_SCHEDULE = SCHEDULE_DAYS.map(day => {
+    const out = new Array(24);
+    const runs = AIRYN_RUNS[day];
+    runs.forEach(([start], i) => {
+        const end = i + 1 < runs.length ? runs[i + 1][0] : 24;
+        for (let h = start; h < end; h++) out[h] = runs[i][1];
+    });
+    return out;
+});
+
+// Wall Reporting — 4 blocks of 6 hours. Columns are MON..SUN.
+const WALL_SLOTS = [
+    { label: "12:00 AM", range: "12 AM – 6 AM",  period: "night",   row: ["MALENAB","MALENAB","BENEJOL","BENEJOL","JAVIER","JAVIER","MALENAB"] },
+    { label: "06:00 AM", range: "6 AM – 12 PM",  period: "morning", row: ["GUTTIEREZ","GUTTIEREZ","MARASIGAN","MARASIGAN","SISON","SISON","GUTTIEREZ"] },
+    { label: "12:00 PM", range: "12 PM – 6 PM",  period: "day",     row: ["EVANGELISTA","EVANGELISTA","APALES","BALANON","BALANON","APALES","APALES"] },
+    { label: "06:00 PM", range: "6 PM – 12 AM",  period: "evening", row: ["OBRA","OBRA","FILIPINO","FILIPINO","GIMENA","GIMENA","GIMENA"] }
+];
+
+const SCHEDULE_PERIODS = {
+    night:   { title: "Night",     c1: "#6366f1", c2: "#1e1b4b" },
+    morning: { title: "Morning",   c1: "#fdba74", c2: "#ea580c" },
+    day:     { title: "Afternoon", c1: "#fcd34d", c2: "#d97706" },
+    evening: { title: "Evening",   c1: "#c084fc", c2: "#6d28d9" }
+};
+
+let scheduleTab = "airyn";
+let scheduleHighlightName = "";
+let scheduleIconPeriod = null;
+
+function getScheduleNow() {
+    let weekday, hour, minute, dateLabel;
+    try {
+        const parts = new Intl.DateTimeFormat("en-US", {
+            timeZone: SCHEDULE_TZ, weekday: "short", month: "short", day: "numeric",
+            hour: "numeric", minute: "2-digit", hourCycle: "h23"
+        }).formatToParts(new Date());
+        const get = t => (parts.find(p => p.type === t) || {}).value;
+        weekday = get("weekday").slice(0, 3).toUpperCase();
+        hour = parseInt(get("hour"), 10) % 24;
+        minute = parseInt(get("minute"), 10);
+        dateLabel = `${get("weekday")}, ${get("month")} ${get("day")}`;
+    } catch (e) {
+        const d = new Date();
+        weekday = SCHEDULE_DAYS[(d.getDay() + 6) % 7];
+        hour = d.getHours();
+        minute = d.getMinutes();
+        dateLabel = d.toDateString().slice(0, 10);
+    }
+    const day = Math.max(0, SCHEDULE_DAYS.indexOf(weekday));
+    return { day, hour, minute, dateLabel };
+}
+
+function scheduleFmtHour(h) {
+    const hh = ((h % 24) + 24) % 24;
+    const suffix = hh < 12 ? "AM" : "PM";
+    return `${hh % 12 === 0 ? 12 : hh % 12}:00 ${suffix}`;
+}
+
+function scheduleFmtClock(now) {
+    const suffix = now.hour < 12 ? "AM" : "PM";
+    const h12 = now.hour % 12 === 0 ? 12 : now.hour % 12;
+    return `${h12}:${String(now.minute).padStart(2, "0")} ${suffix}`;
+}
+
+function getAirynAt(day, hour) {
+    return AIRYN_SCHEDULE[day][hour];
+}
+
+function getWallAt(day, hour) {
+    return WALL_SLOTS[Math.floor(hour / 6)].row[day];
+}
+
+// Next change in who is on duty, scanning up to a week ahead.
+function getNextChange(getter, now) {
+    const current = getter(now.day, now.hour);
+    for (let i = 1; i <= 168; i++) {
+        const total = now.day * 24 + now.hour + i;
+        const d = Math.floor(total / 24) % 7;
+        const h = total % 24;
+        const who = getter(d, h);
+        if (who !== current) return { name: who, hour: h, sameDay: d === now.day, day: d };
+    }
+    return null;
+}
+
+const WALL_BOUNDARY_LABELS = ["12MN", "6AM", "12NN", "6PM"];
+
+// Airyn reports on the hour, so "next" is the following hour (rolling into the next day after 11 PM).
+function getNextAirynHour(now) {
+    const hour = (now.hour + 1) % 24;
+    const day = now.hour === 23 ? (now.day + 1) % 7 : now.day;
+    return { name: AIRYN_SCHEDULE[day][hour], hour, day, sameDay: day === now.day };
+}
+
+// Wall Reporting always hands over at 12MN / 6AM / 12NN / 6PM, so "next" is simply the next block.
+function getNextWallBlock(now) {
+    const slot = Math.floor(now.hour / 6);
+    const nextSlot = (slot + 1) % 4;
+    const day = nextSlot === 0 ? (now.day + 1) % 7 : now.day;
+    return {
+        name: WALL_SLOTS[nextSlot].row[day],
+        label: WALL_BOUNDARY_LABELS[nextSlot],
+        slot: nextSlot,
+        sameDay: day === now.day,
+        day
+    };
+}
+
+function scheduleIconSvg(period, size) {
+    const p = SCHEDULE_PERIODS[period];
+    const id = `schedGrad_${period}_${size}`;
+    const gid = `schedGloss_${period}_${size}`;
+    let glyph = "";
+    if (period === "night") {
+        glyph = `<path d="M21.5 9.6a8.2 8.2 0 1 0 3.6 13.6A8.9 8.9 0 0 1 21.5 9.6z" fill="#fff"/>
+                 <circle cx="24.5" cy="11" r="1.1" fill="#fff"/><circle cx="27" cy="15.2" r=".8" fill="#fff"/>`;
+    } else if (period === "day") {
+        glyph = `<circle cx="17" cy="17" r="4.6" fill="#fff"/>
+                 <g stroke="#fff" stroke-width="2" stroke-linecap="round">
+                   <path d="M17 7.3v2.4M17 24.3v2.4M7.3 17h2.4M24.3 17h2.4M10.1 10.1l1.7 1.7M22.2 22.2l1.7 1.7M10.1 23.9l1.7-1.7M22.2 11.8l1.7-1.7"/>
+                 </g>`;
+    } else {
+        glyph = `<path d="M10.5 21.5a6.5 6.5 0 0 1 13 0z" fill="#fff"/>
+                 <g stroke="#fff" stroke-width="2" stroke-linecap="round" fill="none">
+                   <path d="M8 24.5h18"/>
+                   <path d="M17 9.6v2.2M9.8 13l1.6 1.6M24.2 13l-1.6 1.6"/>
+                 </g>`;
+    }
+    return `<svg class="dock-icon-sched" width="${size}" height="${size}" viewBox="0 0 34 34" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs>
+          <linearGradient id="${id}" x1="2" y1="2" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stop-color="${p.c1}"/><stop offset="1" stop-color="${p.c2}"/>
+          </linearGradient>
+          <linearGradient id="${gid}" x1="17" y1="0" x2="17" y2="17" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stop-color="white" stop-opacity="0.18"/><stop offset="1" stop-color="white" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        <circle cx="17" cy="17" r="17" fill="url(#${id})"/>
+        <circle cx="17" cy="17" r="17" fill="url(#${gid})"/>
+        ${glyph}
+    </svg>`;
+}
+
+function updateScheduleIcon() {
+    const btn = document.getElementById("scheduleDockBtn");
+    const holder = document.getElementById("scheduleDockIcon");
+    if (!btn || !holder) return;
+
+    const now = getScheduleNow();
+    const period = WALL_SLOTS[Math.floor(now.hour / 6)].period;
+
+    if (period !== scheduleIconPeriod) {
+        holder.innerHTML = scheduleIconSvg(period, 34);
+        scheduleIconPeriod = period;
+    }
+
+    updateScheduleDockText(now);
+}
+
+// How close (in minutes) a 12MN / 6AM / 12NN / 6PM handover must be before the Wall line appears.
+const WALL_NEAR_MINUTES = 30;
+
+function updateScheduleDockText(now) {
+    const airynEl = document.getElementById("schedTextAiryn");
+    const wallEl = document.getElementById("schedTextWall");
+    if (!airynEl || !wallEl) return;
+
+    const line = (label, name, time) =>
+        `<span class="lbl">${label} -</span> <span class="nm">${name}</span> <span class="tm">${time}</span>`;
+
+    const na = getNextAirynHour(now);
+    airynEl.innerHTML = line("Airyn Reporting", na.name, scheduleFmtHour(na.hour));
+
+    const minutesToHandover = (6 - (now.hour % 6)) * 60 - now.minute;
+    if (minutesToHandover <= WALL_NEAR_MINUTES) {
+        const nw = getNextWallBlock(now);
+        wallEl.innerHTML = line("Wall Reporting", nw.name, nw.label);
+        wallEl.hidden = false;
+    } else {
+        wallEl.hidden = true;
+        wallEl.innerHTML = "";
+    }
+}
+
+function renderScheduleNowCards(now) {
+    const period = WALL_SLOTS[Math.floor(now.hour / 6)].period;
+    const dayTag = (same, day) => same ? "" : " (" + SCHEDULE_DAYS[day] + ")";
+
+    // Airyn: reports on the hour. Once the hour has passed, show whoever reports next.
+    const na = getNextAirynHour(now);
+    const airynSub = `Reports at ${scheduleFmtHour(na.hour)}${dayTag(na.sameDay, na.day)} · Last: ${getAirynAt(now.day, now.hour)} (${scheduleFmtHour(now.hour)})`;
+
+    // Wall: a handover at 12MN / 6AM / 12NN / 6PM. Once a time has passed, show whoever reports next.
+    const nw = getNextWallBlock(now);
+    const lastWho = getWallAt(now.day, now.hour);
+    const lastLabel = WALL_BOUNDARY_LABELS[Math.floor(now.hour / 6)];
+    const wallSub = `Reports at ${nw.label}${dayTag(nw.sameDay, nw.day)} · Last: ${lastWho} (${lastLabel})`;
+
+    const cards = [
+        { label: "Airyn reporting next", who: na.name, sub: airynSub },
+        { label: "Wall reporting next", who: nw.name,  sub: wallSub }
+    ];
+    document.getElementById("scheduleNowCards").innerHTML = cards.map(c => `<div class="sched-now-card">
+            <div class="sched-now-icon">${scheduleIconSvg(period, 38)}</div>
+            <div>
+                <div class="sched-now-label">${c.label}</div>
+                <div class="sched-now-name">${c.who}</div>
+                <div class="sched-now-next">${c.sub}</div>
+            </div>
+        </div>`).join("");
+}
+
+function scheduleCellClass(name, isNow, isNext) {
+    const cls = [];
+    if (scheduleHighlightName && name === scheduleHighlightName) cls.push("sched-match");
+    if (isNow) cls.push("sched-now-cell");
+    if (isNext) cls.push("sched-next-cell");
+    return cls.length ? ` class="${cls.join(" ")}"` : "";
+}
+
+function renderScheduleTable(now) {
+    const wrap = document.getElementById("scheduleTableWrap");
+    const prevScroll = wrap.scrollTop;
+    const head = `<th class="sched-time">${scheduleTab === "airyn" ? "AIRYN<br>REPORTING" : "WALL<br>REPORTING"}</th>` +
+        SCHEDULE_DAYS.map((d, i) => `<th class="${i === now.day ? "sched-today-col" : ""}">${d}</th>`).join("");
+
+    let rows = "";
+    if (scheduleTab === "airyn") {
+        // Highlight the upcoming hour (the next reporter), not the hour already running.
+        const na = getNextAirynHour(now);
+        for (let h = 0; h < 24; h++) {
+            const isNowRow = h === na.hour;
+            rows += `<tr${isNowRow ? ' class="sched-now-row-hl" id="schedNowRow"' : ""}><td class="sched-time">${scheduleFmtHour(h)}</td>` +
+                SCHEDULE_DAYS.map((d, i) => {
+                    const name = AIRYN_SCHEDULE[i][h];
+                    const isCell = isNowRow && i === na.day;
+                    const cls = scheduleCellClass(name, isCell, isCell);
+                    const todayCol = i === now.day && !isCell ? " sched-today-col" : "";
+                    return cls
+                        ? `<td${cls.replace('class="', 'class="' + (todayCol ? "sched-today-col " : ""))}>${name}</td>`
+                        : `<td${todayCol ? ` class="${todayCol.trim()}"` : ""}>${name}</td>`;
+                }).join("") + "</tr>";
+        }
+    } else {
+        // Highlight the upcoming handover (the next reporter), not the block already running.
+        const nw = getNextWallBlock(now);
+        WALL_SLOTS.forEach((slot, s) => {
+            const isNowRow = s === nw.slot;
+            rows += `<tr${isNowRow ? ' class="sched-now-row-hl" id="schedNowRow"' : ""}><td class="sched-time">${slot.label}</td>` +
+                slot.row.map((name, i) => {
+                    const isCell = isNowRow && i === nw.day;
+                    const cls = scheduleCellClass(name, isCell, isCell);
+                    const todayCol = i === now.day && !isCell ? " sched-today-col" : "";
+                    return cls
+                        ? `<td${cls.replace('class="', 'class="' + (todayCol ? "sched-today-col " : ""))}>${name}</td>`
+                        : `<td${todayCol ? ` class="${todayCol.trim()}"` : ""}>${name}</td>`;
+                }).join("") + "</tr>";
+        });
+    }
+
+    wrap.innerHTML = `<table class="sched-table ${scheduleTab === "wall" ? "sched-wall" : ""}"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table>`;
+    wrap.scrollTop = prevScroll;
+
+    document.getElementById("scheduleFootnote").textContent =
+        scheduleTab === "airyn"
+            ? "Hourly assignments, Monday to Sunday. Times follow Philippine Time (PHT)."
+            : "Four 6-hour blocks per day, Monday to Sunday. Times follow Philippine Time (PHT).";
+}
+
+function populateScheduleHighlight() {
+    const sel = document.getElementById("scheduleHighlight");
+    if (!sel || sel.options.length > 1) return;
+    const names = new Set();
+    AIRYN_SCHEDULE.forEach(day => day.forEach(n => names.add(n)));
+    WALL_SLOTS.forEach(s => s.row.forEach(n => names.add(n)));
+    [...names].sort().forEach(n => {
+        const o = document.createElement("option");
+        o.value = n;
+        o.textContent = n;
+        sel.appendChild(o);
+    });
+    sel.addEventListener("change", () => {
+        scheduleHighlightName = sel.value;
+        renderSchedule(false);
+    });
+}
+
+function renderSchedule(scrollToNow) {
+    const now = getScheduleNow();
+    document.getElementById("scheduleClock").textContent =
+        `${now.dateLabel} · ${scheduleFmtClock(now)} PHT`;
+    renderScheduleNowCards(now);
+    renderScheduleTable(now);
+
+    document.getElementById("schedTabAiryn").classList.toggle("active", scheduleTab === "airyn");
+    document.getElementById("schedTabWall").classList.toggle("active", scheduleTab === "wall");
+
+    if (scrollToNow) {
+        const wrap = document.getElementById("scheduleTableWrap");
+        const row = document.getElementById("schedNowRow");
+        if (row) {
+            const headH = wrap.querySelector("thead").offsetHeight;
+            wrap.scrollTop = Math.max(0, row.offsetTop - headH - 40);
+        }
+    }
+}
+
+function setScheduleTab(tab) {
+    scheduleTab = tab === "wall" ? "wall" : "airyn";
+    renderSchedule(true);
+}
+
+function openScheduleModal() {
+    populateScheduleHighlight();
+    document.getElementById("scheduleModal").classList.add("show");
+    renderSchedule(true);
+}
+
+function closeScheduleModal() {
+    document.getElementById("scheduleModal").classList.remove("show");
+}
+
+updateScheduleIcon();
+setInterval(() => {
+    updateScheduleIcon();
+    if (document.getElementById("scheduleModal")?.classList.contains("show")) renderSchedule(false);
+}, 30 * 1000);
+
 /* =========================================================
    CLOSE MODAL BY CLICKING OUTSIDE
    (covers every .case-info-modal: caseInfoModal,
@@ -5759,7 +6163,8 @@ const MODAL_CLOSE_FNS = {
     resolvedNotesModal: closeResolvedNotesModal,
     pusoReportModal: closePusoReportModal,
     breakAlarmModal: closeBreakAlarmModal,
-    sideNotepadModal: closeSideNotepad
+    sideNotepadModal: closeSideNotepad,
+    scheduleModal: closeScheduleModal
 };
 
 document.addEventListener("click", function(event) {
