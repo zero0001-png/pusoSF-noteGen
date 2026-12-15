@@ -384,7 +384,7 @@
 <div class="action-dock-trigger">
     <div class="action-dock">
 
-        <!-- SCHEDULE VIEWER (icon is swapped live by updateScheduleIcon()) -->
+        <!-- SCHEDULE VIEWER (icon is swapped live by updateScheduleDock()) -->
         <button type="button" class="dock-btn dock-btn-sched" id="scheduleDockBtn" data-label="Schedule Reporting" data-click="openScheduleModal" aria-label="Open schedule viewer">
             <span id="scheduleDockIcon" style="display:block;width:34px;height:34px;"></span>
         </button>
@@ -484,7 +484,7 @@
         <div class="sched-toolbar">
             <div class="sched-tabs" role="tablist">
                 <button type="button" class="sched-tab active" data-click="setScheduleTab" data-arg="airyn" id="schedTabAiryn" role="tab">Airyn Reporting</button>
-                <button type="button" class="sched-tab" data-click="setScheduleTab" data-arg="wall" id="schedTabWall" role="tab">Wall Reporting</button>
+                <button type="button" class="sched-tab" data-click="setScheduleTab" data-arg="wall" id="schedTabWall" role="tab">TG Wall Reporting</button>
             </div>
             <label class="sched-highlight">
                 Highlight
@@ -5814,13 +5814,13 @@ const SCHEDULE_DAYS = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
 
 // Airyn Reporting — hourly. Each day lists [startHour, name]; a name holds until the next start.
 const AIRYN_RUNS = {
-    MON: [[0,"JAVIER"],[1,"MALENAB"],[4,"GUTTIEREZ"],[7,"MARASIGAN"],[10,"BALANON"],[12,"EVANGELISTA"],[14,"APALES"],[17,"GIMENA"],[19,"OBRA"],[22,"JAVIER"]],
-    TUE: [[0,"JAVIER"],[1,"MALENAB"],[4,"GUTTIEREZ"],[7,"MARASIGAN"],[9,"SISON"],[11,"EVANGELISTA"],[13,"APALES"],[16,"FILIPINO"],[19,"OBRA"],[22,"JAVIER"]],
-    WED: [[0,"JAVIER"],[1,"MALENAB"],[4,"BENEJOL"],[7,"MARASIGAN"],[10,"SISON"],[13,"EVANGELISTA"],[16,"APALES"],[18,"FILIPINO"],[20,"OBRA"],[22,"MALENAB"]],
-    THU: [[0,"MALENAB"],[2,"BENEJOL"],[7,"MARASIGAN"],[10,"SISON"],[13,"BALANON"],[15,"GIMENA"],[18,"FILIPINO"],[20,"OBRA"],[22,"GUTTIEREZ"]],
+    MON: [[0,"JAVIER"],[1,"MALENAB"],[4,"GUTTIEREZ"],[7,"MARASIGAN"],[10,"BALANON"],[12,"EVANGELISTA"],[14,"OBRA"],[17,"GIMENA"],[19,"APALES"],[22,"JAVIER"]],
+    TUE: [[0,"JAVIER"],[1,"MALENAB"],[4,"GUTTIEREZ"],[7,"MARASIGAN"],[9,"SISON"],[11,"EVANGELISTA"],[13,"OBRA"],[16,"FILIPINO"],[19,"APALES"],[22,"JAVIER"]],
+    WED: [[0,"JAVIER"],[1,"MALENAB"],[4,"BENEJOL"],[7,"MARASIGAN"],[10,"SISON"],[13,"EVANGELISTA"],[16,"OBRA"],[18,"FILIPINO"],[20,"APALES"],[22,"MALENAB"]],
+    THU: [[0,"MALENAB"],[2,"BENEJOL"],[7,"MARASIGAN"],[10,"SISON"],[13,"BALANON"],[15,"GIMENA"],[18,"FILIPINO"],[20,"APALES"],[22,"GUTTIEREZ"]],
     FRI: [[0,"GUTTIEREZ"],[4,"BENEJOL"],[7,"MARASIGAN"],[9,"SISON"],[12,"BALANON"],[15,"GIMENA"],[18,"FILIPINO"],[21,"JAVIER"]],
-    SAT: [[0,"JAVIER"],[1,"GUTTIEREZ"],[4,"BENEJOL"],[7,"SISON"],[10,"BALANON"],[13,"EVANGELISTA"],[15,"APALES"],[17,"GIMENA"],[19,"FILIPINO"],[22,"JAVIER"]],
-    SUN: [[0,"JAVIER"],[1,"MALENAB"],[4,"BENEJOL"],[7,"BALANON"],[10,"EVANGELISTA"],[13,"APALES"],[16,"GIMENA"],[19,"OBRA"],[22,"JAVIER"]]
+    SAT: [[0,"JAVIER"],[1,"GUTTIEREZ"],[4,"BENEJOL"],[7,"SISON"],[10,"BALANON"],[13,"EVANGELISTA"],[15,"OBRA"],[17,"GIMENA"],[19,"FILIPINO"],[22,"JAVIER"]],
+    SUN: [[0,"JAVIER"],[1,"MALENAB"],[4,"BENEJOL"],[7,"BALANON"],[10,"EVANGELISTA"],[13,"APALES"],[16,"GIMENA"],[19,"APALES"],[22,"JAVIER"]]
 };
 
 // AIRYN_SCHEDULE[day][hour] -> name
@@ -5838,8 +5838,8 @@ const AIRYN_SCHEDULE = SCHEDULE_DAYS.map(day => {
 const WALL_SLOTS = [
     { label: "12:00 AM", range: "12 AM – 6 AM",  period: "night",   row: ["MALENAB","MALENAB","BENEJOL","BENEJOL","JAVIER","JAVIER","MALENAB"] },
     { label: "06:00 AM", range: "6 AM – 12 PM",  period: "morning", row: ["GUTTIEREZ","GUTTIEREZ","MARASIGAN","MARASIGAN","SISON","SISON","GUTTIEREZ"] },
-    { label: "12:00 PM", range: "12 PM – 6 PM",  period: "day",     row: ["EVANGELISTA","EVANGELISTA","APALES","BALANON","BALANON","APALES","APALES"] },
-    { label: "06:00 PM", range: "6 PM – 12 AM",  period: "evening", row: ["OBRA","OBRA","FILIPINO","FILIPINO","GIMENA","GIMENA","GIMENA"] }
+    { label: "12:00 PM", range: "12 PM – 6 PM",  period: "day",     row: ["EVANGELISTA","EVANGELISTA","OBRA","BALANON","BALANON","OBRA","GIMENA"] },
+    { label: "06:00 PM", range: "6 PM – 12 AM",  period: "evening", row: ["APALES","APALES","FILIPINO","FILIPINO","GIMENA","GIMENA","APALES"] }
 ];
 
 const SCHEDULE_PERIODS = {
@@ -5853,13 +5853,19 @@ let scheduleTab = "airyn";
 let scheduleHighlightName = "";
 let scheduleIconPeriod = null;
 
+// Building an Intl.DateTimeFormat is comparatively expensive, so it is created once and reused.
+let scheduleDateFmt = null;
+
 function getScheduleNow() {
     let weekday, hour, minute, dateLabel;
     try {
-        const parts = new Intl.DateTimeFormat("en-US", {
-            timeZone: SCHEDULE_TZ, weekday: "short", month: "short", day: "numeric",
-            hour: "numeric", minute: "2-digit", hourCycle: "h23"
-        }).formatToParts(new Date());
+        if (!scheduleDateFmt) {
+            scheduleDateFmt = new Intl.DateTimeFormat("en-US", {
+                timeZone: SCHEDULE_TZ, weekday: "short", month: "short", day: "numeric",
+                hour: "numeric", minute: "2-digit", hourCycle: "h23"
+            });
+        }
+        const parts = scheduleDateFmt.formatToParts(new Date());
         const get = t => (parts.find(p => p.type === t) || {}).value;
         weekday = get("weekday").slice(0, 3).toUpperCase();
         hour = parseInt(get("hour"), 10) % 24;
@@ -5894,19 +5900,6 @@ function getAirynAt(day, hour) {
 
 function getWallAt(day, hour) {
     return WALL_SLOTS[Math.floor(hour / 6)].row[day];
-}
-
-// Next change in who is on duty, scanning up to a week ahead.
-function getNextChange(getter, now) {
-    const current = getter(now.day, now.hour);
-    for (let i = 1; i <= 168; i++) {
-        const total = now.day * 24 + now.hour + i;
-        const d = Math.floor(total / 24) % 7;
-        const h = total % 24;
-        const who = getter(d, h);
-        if (who !== current) return { name: who, hour: h, sameDay: d === now.day, day: d };
-    }
-    return null;
 }
 
 const WALL_BOUNDARY_LABELS = ["12MN", "6AM", "12NN", "6PM"];
@@ -5967,44 +5960,67 @@ function scheduleIconSvg(period, size) {
     </svg>`;
 }
 
-function updateScheduleIcon() {
-    const btn = document.getElementById("scheduleDockBtn");
-    const holder = document.getElementById("scheduleDockIcon");
-    if (!btn || !holder) return;
-
-    const now = getScheduleNow();
-    const period = WALL_SLOTS[Math.floor(now.hour / 6)].period;
-
-    if (period !== scheduleIconPeriod) {
-        holder.innerHTML = scheduleIconSvg(period, 34);
-        scheduleIconPeriod = period;
-    }
-
-    updateScheduleDockText(now);
-}
-
 // How close (in minutes) a 12MN / 6AM / 12NN / 6PM handover must be before the Wall line appears.
 const WALL_NEAR_MINUTES = 30;
 
-function updateScheduleDockText(now) {
-    const airynEl = document.getElementById("schedTextAiryn");
-    const wallEl = document.getElementById("schedTextWall");
-    if (!airynEl || !wallEl) return;
+// The dock pill switches over at xx:05 (not exactly on the hour), so the person who just reported
+// stays visible for 5 minutes. Change this to 0 to switch exactly on the hour.
+const PILL_SWITCH_DELAY_MINUTES = 5;
 
+// Returns "now" moved back by `minutes`, wrapping across hours / days / the week.
+function shiftScheduleNow(now, minutes) {
+    const week = 7 * 24 * 60;
+    const total = (((now.day * 24 + now.hour) * 60 + now.minute - minutes) % week + week) % week;
+    return { day: Math.floor(total / 1440), hour: Math.floor((total % 1440) / 60), minute: total % 60 };
+}
+
+// Pure: works out what the dock should show for a given time. Touches no DOM.
+function computeDockState(now) {
     const line = (label, name, time) =>
         `<span class="lbl">${label} -</span> <span class="nm">${name}</span> <span class="tm">${time}</span>`;
 
-    const na = getNextAirynHour(now);
-    airynEl.innerHTML = line("Airyn Reporting", na.name, scheduleFmtHour(na.hour));
+    const pillNow = shiftScheduleNow(now, PILL_SWITCH_DELAY_MINUTES);
 
-    const minutesToHandover = (6 - (now.hour % 6)) * 60 - now.minute;
-    if (minutesToHandover <= WALL_NEAR_MINUTES) {
-        const nw = getNextWallBlock(now);
-        wallEl.innerHTML = line("Wall Reporting", nw.name, nw.label);
-        wallEl.hidden = false;
-    } else {
-        wallEl.hidden = true;
-        wallEl.innerHTML = "";
+    const na = getNextAirynHour(pillNow);
+    const airyn = line("Airyn Reporting", na.name, scheduleFmtHour(na.hour));
+
+    // Wall line shows from WALL_NEAR_MINUTES before the handover until it has been on screen through xx:05 after.
+    let wall = "";
+    const minutesToHandover = (6 - (pillNow.hour % 6)) * 60 - pillNow.minute;
+    if (minutesToHandover <= WALL_NEAR_MINUTES + PILL_SWITCH_DELAY_MINUTES) {
+        const nw = getNextWallBlock(pillNow);
+        wall = line("TG Wall Reporting", nw.name, nw.label);
+    }
+    return { period: WALL_SLOTS[Math.floor(now.hour / 6)].period, airyn, wall };
+}
+
+// DOM elements and last-written values are cached, so nothing is touched unless it actually changed.
+const dockCache = { els: null, period: null, airyn: null, wall: null };
+
+function updateScheduleDock(now) {
+    if (!dockCache.els) {
+        dockCache.els = {
+            icon: document.getElementById("scheduleDockIcon"),
+            airyn: document.getElementById("schedTextAiryn"),
+            wall: document.getElementById("schedTextWall")
+        };
+    }
+    const { icon, airyn, wall } = dockCache.els;
+    if (!icon || !airyn || !wall) return;
+
+    const st = computeDockState(now);
+    if (st.period !== dockCache.period) {
+        icon.innerHTML = scheduleIconSvg(st.period, 34);
+        dockCache.period = st.period;
+    }
+    if (st.airyn !== dockCache.airyn) {
+        airyn.innerHTML = st.airyn;
+        dockCache.airyn = st.airyn;
+    }
+    if (st.wall !== dockCache.wall) {
+        wall.innerHTML = st.wall;
+        wall.hidden = !st.wall;
+        dockCache.wall = st.wall;
     }
 }
 
@@ -6024,7 +6040,7 @@ function renderScheduleNowCards(now) {
 
     const cards = [
         { label: "Airyn reporting next", who: na.name, sub: airynSub },
-        { label: "Wall reporting next", who: nw.name,  sub: wallSub }
+        { label: "TG Wall reporting next", who: nw.name,  sub: wallSub }
     ];
     document.getElementById("scheduleNowCards").innerHTML = cards.map(c => `<div class="sched-now-card">
             <div class="sched-now-icon">${scheduleIconSvg(period, 38)}</div>
@@ -6047,7 +6063,7 @@ function scheduleCellClass(name, isNow, isNext) {
 function renderScheduleTable(now) {
     const wrap = document.getElementById("scheduleTableWrap");
     const prevScroll = wrap.scrollTop;
-    const head = `<th class="sched-time">${scheduleTab === "airyn" ? "AIRYN<br>REPORTING" : "WALL<br>REPORTING"}</th>` +
+    const head = `<th class="sched-time">${scheduleTab === "airyn" ? "AIRYN<br>REPORTING" : "TG WALL<br>REPORTING"}</th>` +
         SCHEDULE_DAYS.map((d, i) => `<th class="${i === now.day ? "sched-today-col" : ""}">${d}</th>`).join("");
 
     let rows = "";
@@ -6111,8 +6127,30 @@ function populateScheduleHighlight() {
     });
 }
 
-function renderSchedule(scrollToNow) {
-    const now = getScheduleNow();
+let scheduleModalKey = "";
+
+function scheduleViewKey(now) {
+    const na = getNextAirynHour(now);
+    const nw = getNextWallBlock(now);
+    return `${scheduleTab}|${scheduleHighlightName}|${now.day}.${now.hour}|${na.day}.${na.hour}|${nw.day}.${nw.slot}`;
+}
+
+function isScheduleModalOpen() {
+    const m = document.getElementById("scheduleModal");
+    return !!(m && m.classList.contains("show"));
+}
+
+// Called while the modal is open: the clock text changes every minute (cheap),
+// but the cards and the 24x7 table are only rebuilt when the hour / next reporter actually changes.
+function refreshScheduleModal(now) {
+    document.getElementById("scheduleClock").textContent =
+        `${now.dateLabel} · ${scheduleFmtClock(now)} PHT`;
+    if (scheduleViewKey(now) !== scheduleModalKey) renderSchedule(false, now);
+}
+
+function renderSchedule(scrollToNow, nowArg) {
+    const now = nowArg || getScheduleNow();
+    scheduleModalKey = scheduleViewKey(now);
     document.getElementById("scheduleClock").textContent =
         `${now.dateLabel} · ${scheduleFmtClock(now)} PHT`;
     renderScheduleNowCards(now);
@@ -6140,17 +6178,76 @@ function openScheduleModal() {
     populateScheduleHighlight();
     document.getElementById("scheduleModal").classList.add("show");
     renderSchedule(true);
+    armScheduleTimer();   // modal open -> refresh the clock every minute
 }
 
 function closeScheduleModal() {
     document.getElementById("scheduleModal").classList.remove("show");
+    armScheduleTimer();   // modal closed -> sleep until the dock next changes
 }
 
-updateScheduleIcon();
-setInterval(() => {
-    updateScheduleIcon();
-    if (document.getElementById("scheduleModal")?.classList.contains("show")) renderSchedule(false);
-}, 30 * 1000);
+/* ---------------------------------------------------------
+   Scheduler: instead of polling every few seconds, sleep until something can actually change.
+   - Modal closed: wake only when the dock text / icon will next change (a few times per hour).
+   - Modal open:   wake at the top of each minute to keep its clock right.
+   - Tab hidden:   no timer at all; everything is refreshed the moment the tab is visible again.
+   --------------------------------------------------------- */
+let scheduleTimer = null;
+
+// Safety net: never sleep longer than this. Some browsers keep counting a timer from where it left off
+// after the computer wakes from sleep, so this bounds how stale the dock can ever be (about 1 minute).
+const SCHEDULE_MAX_SLEEP_MINUTES = 1;
+
+function dockSignature(st) {
+    return st.period + "|" + st.airyn + "|" + st.wall;
+}
+
+function msToNextScheduleChange(now) {
+    const msIntoMinute = Date.now() % 60000;
+    let minutes = 1;
+    if (!isScheduleModalOpen()) {
+        // Pure look-ahead (no DOM work): find the first minute at which the dock output differs.
+        const base = dockSignature(computeDockState(now));
+        minutes = SCHEDULE_MAX_SLEEP_MINUTES;
+        for (let m = 1; m <= SCHEDULE_MAX_SLEEP_MINUTES; m++) {
+            if (dockSignature(computeDockState(shiftScheduleNow(now, -m))) !== base) { minutes = m; break; }
+        }
+    }
+    // +300 ms cushion so we land just after the boundary, never just before it.
+    return Math.max(1000, minutes * 60000 - msIntoMinute + 300);
+}
+
+function armScheduleTimer(nowArg) {
+    clearTimeout(scheduleTimer);
+    if (document.hidden) return;
+    scheduleTimer = setTimeout(scheduleTick, msToNextScheduleChange(nowArg || getScheduleNow()));
+}
+
+function scheduleTick() {
+    if (document.hidden) return;
+    // try/finally: even if an update ever throws, the timer is always re-armed so the dock can never stop updating.
+    try {
+        const now = getScheduleNow();
+        updateScheduleDock(now);
+        if (isScheduleModalOpen()) refreshScheduleModal(now);
+    } catch (err) {
+        console.error("Schedule update failed:", err);
+    } finally {
+        armScheduleTimer();
+    }
+}
+
+document.addEventListener("visibilitychange", () => {
+    if (document.hidden) clearTimeout(scheduleTimer);
+    else scheduleTick();
+});
+// Also re-sync instantly when the window regains focus or the page is restored (e.g. after sleep / back-forward cache).
+window.addEventListener("focus", scheduleTick);
+window.addEventListener("pageshow", scheduleTick);
+// Chrome can freeze background tabs; "resume" fires when the page is thawed.
+document.addEventListener("resume", scheduleTick);
+
+scheduleTick();
 
 /* =========================================================
    CLOSE MODAL BY CLICKING OUTSIDE
