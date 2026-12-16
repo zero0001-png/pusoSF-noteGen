@@ -6839,5 +6839,52 @@ if (document.readyState === "loading") {
 
 </script>
 
+<script>
+/* ===== Auto-update checker =====
+   Bump <meta name="app-version"> (and the ?v= on style.css / favicon.svg) on every push.
+   Open tabs detect the new version, show a banner, and reload automatically once the
+   agent is idle for 60s or the tab is hidden. */
+(function () {
+    var meta = document.querySelector('meta[name="app-version"]');
+    if (!meta) return;
+    var current = meta.content;
+    var updatePending = false;
+    var lastActivity = Date.now();
+    var IDLE_MS = 60 * 1000;
+
+    ["click", "keydown", "mousemove", "touchstart"].forEach(function (ev) {
+        document.addEventListener(ev, function () { lastActivity = Date.now(); }, { passive: true });
+    });
+
+    function showUpdateBanner() {
+        if (document.getElementById("updateBanner")) return;
+        var b = document.createElement("div");
+        b.id = "updateBanner";
+        b.style.cssText = "position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#2f3590;color:#fff;padding:10px 16px;border-radius:10px;z-index:99999;font:14px sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.3)";
+        b.innerHTML = 'A new version is available. It will refresh automatically when you\u2019re idle. ' +
+            '<button style="margin-left:10px;padding:4px 10px;border:0;border-radius:6px;cursor:pointer" onclick="location.reload()">Refresh now</button>';
+        document.body.appendChild(b);
+    }
+
+    async function checkForUpdate() {
+        if (updatePending) return;
+        try {
+            var res = await fetch(location.pathname + "?_=" + Date.now(), { cache: "no-store" });
+            var html = await res.text();
+            var m = html.match(/<meta name="app-version" content="([^"]+)"/);
+            if (m && m[1] !== current) { updatePending = true; showUpdateBanner(); }
+        } catch (e) { /* offline, ignore */ }
+    }
+
+    setInterval(checkForUpdate, 5 * 60 * 1000);
+    window.addEventListener("focus", checkForUpdate);
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) checkForUpdate(); });
+
+    setInterval(function () {
+        if (updatePending && (document.hidden || Date.now() - lastActivity > IDLE_MS)) location.reload();
+    }, 10000);
+})();
+</script>
+
 </body>
 </html>
