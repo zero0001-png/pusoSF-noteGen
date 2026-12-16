@@ -4,12 +4,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="app-version" content="2026-12-16e">
+<meta name="app-version" content="ver-a1">
 
 <title>PUSO 🫶 Notes Generator</title>
 	
-<link rel="stylesheet" href="style.css?v=2026-12-16e">
-<link rel="icon" type="image/svg+xml" href="favicon.svg?v=2026-12-16a">
+<link rel="stylesheet" href="style.css?v=ver-a1">
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=ver-a1">
 
 </head>
 
@@ -6862,26 +6862,36 @@ if (document.readyState === "loading") {
     function injectStyles() {
         var st = document.createElement("style");
         st.textContent =
+            /* shared layout */
             "#updateToast{position:fixed;top:max(14px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:99999;" +
-            "width:min(460px,calc(100vw - 24px));box-sizing:border-box;overflow:hidden;color:#fff;" +
-            "background:linear-gradient(135deg,#6b74dc 0%,#4a52b4 50%,#2f3590 100%);" +
-            "border:1px solid rgba(255,255,255,.22);border-radius:14px;" +
-            "box-shadow:0 12px 32px rgba(30,35,100,.45),0 2px 6px rgba(0,0,0,.2);" +
+            "width:min(460px,calc(100vw - 24px));box-sizing:border-box;overflow:hidden;border-radius:14px;" +
+            "-webkit-backdrop-filter:blur(var(--glass-blur,18px)) saturate(160%);backdrop-filter:blur(var(--glass-blur,18px)) saturate(160%);" +
             "font:14px/1.4 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;" +
-            "animation:updToastIn .35s cubic-bezier(.2,.9,.3,1.2) both}" +
+            "animation:updToastIn .35s cubic-bezier(.2,.9,.3,1.2) both;" +
+            /* light theme (default) */
+            "--upd-bg:rgba(255,255,255,.9);--upd-border:rgba(99,102,241,.38);--upd-title:#1e1b4b;--upd-sub:#475569;" +
+            "--upd-acc-1:#6366f1;--upd-acc-2:#4f46e5;--upd-pill-bg:rgba(99,102,241,.13);--upd-pill-fg:#4338ca;--upd-track:rgba(99,102,241,.16);" +
+            "--upd-shadow:0 12px 32px rgba(49,46,129,.22),0 2px 6px rgba(15,23,42,.12);" +
+            "background:var(--upd-bg);border:1px solid var(--upd-border);box-shadow:var(--upd-shadow),inset 0 1px 0 rgba(255,255,255,.8);color:var(--upd-title)}" +
+            /* dark theme: warm dark glass + the muted violet accent used by the schedule UI */
+            "body.dark #updateToast{--upd-bg:rgba(31,28,26,.92);--upd-border:rgba(143,155,238,.38);--upd-title:#f1f3ff;--upd-sub:rgba(241,243,255,.72);" +
+            "--upd-acc-1:#5b64cc;--upd-acc-2:#3a429a;--upd-pill-bg:rgba(143,155,238,.18);--upd-pill-fg:#aab4ff;--upd-track:rgba(143,155,238,.18);" +
+            "--upd-shadow:0 14px 36px rgba(0,0,0,.6),0 2px 6px rgba(0,0,0,.4);box-shadow:var(--upd-shadow),inset 0 1px 0 rgba(255,255,255,.06)}" +
             "#updateToast .upd-row{display:flex;align-items:center;gap:12px;padding:12px 14px}" +
-            "#updateToast .upd-icon{flex:none;width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.18);display:grid;place-items:center}" +
+            "#updateToast .upd-icon{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;" +
+            "background:linear-gradient(135deg,var(--upd-acc-1),var(--upd-acc-2));box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 1px 3px rgba(0,0,0,.25)}" +
             "#updateToast .upd-icon svg{width:18px;height:18px;animation:updSpin 2.4s linear infinite}" +
             "#updateToast .upd-text{flex:1;min-width:0}" +
-            "#updateToast .upd-title{font-weight:700;font-size:14.5px}" +
-            "#updateToast .upd-sub{opacity:.9;font-size:12.5px;margin-top:1px}" +
-            "#updateToast .upd-count{font-variant-numeric:tabular-nums;font-weight:700;background:rgba(255,255,255,.2);padding:1px 7px;border-radius:999px}" +
-            "#updateToast button{flex:none;border:0;border-radius:9px;padding:8px 13px;font:inherit;font-weight:700;cursor:pointer;" +
-            "background:#fff;color:#2f3590;transition:transform .12s,box-shadow .12s}" +
-            "#updateToast button:hover{transform:translateY(-1px);box-shadow:0 3px 10px rgba(0,0,0,.25)}" +
-            "#updateToast button:focus-visible{outline:2px solid #fff;outline-offset:2px}" +
-            "#updateToast .upd-bar{height:3px;background:rgba(255,255,255,.2)}" +
-            "#updateToast .upd-bar i{display:block;height:100%;width:100%;background:#fff;transition:width 1s linear}" +
+            "#updateToast .upd-title{font-weight:700;font-size:14.5px;color:var(--upd-title)}" +
+            "#updateToast .upd-sub{color:var(--upd-sub);font-size:12.5px;margin-top:1px}" +
+            "#updateToast .upd-count{font-variant-numeric:tabular-nums;font-weight:700;background:var(--upd-pill-bg);color:var(--upd-pill-fg);padding:1px 7px;border-radius:999px}" +
+            "#updateToast button{flex:none;border:0;border-radius:9px;padding:8px 13px;font:inherit;font-weight:700;cursor:pointer;color:#fff;" +
+            "background:linear-gradient(135deg,var(--upd-acc-1),var(--upd-acc-2));box-shadow:0 1px 3px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.22);" +
+            "transition:transform .12s,box-shadow .12s,filter .12s}" +
+            "#updateToast button:hover{transform:translateY(-1px);filter:brightness(1.08);box-shadow:0 4px 12px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.22)}" +
+            "#updateToast button:focus-visible{outline:2px solid var(--upd-acc-1);outline-offset:2px}" +
+            "#updateToast .upd-bar{height:3px;background:var(--upd-track)}" +
+            "#updateToast .upd-bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--upd-acc-2),var(--upd-acc-1));transition:width 1s linear}" +
             "@keyframes updToastIn{from{opacity:0;transform:translate(-50%,-24px)}to{opacity:1;transform:translate(-50%,0)}}" +
             "@keyframes updSpin{to{transform:rotate(360deg)}}" +
             "@media (max-width:420px){#updateToast .upd-row{flex-wrap:wrap}#updateToast button{width:100%}}" +
