@@ -897,16 +897,9 @@ button.action.copied .action-icon {
     background: linear-gradient(90deg, transparent, #6366f1, transparent);
     opacity: 0.6;
 }
-.business-search-section h2 {
+.business-search-heading {
     grid-area: title;
-    margin: 0;
-    color: #6366f1;
-    font-size: 16px;
-    font-weight: 700;
-    letter-spacing: 0.3px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
+    margin-bottom: 0;
 }
 .business-search-title-icon {
     flex-shrink: 0;
@@ -1057,6 +1050,7 @@ body.dark .business-count.is-empty {
 }
 .business-results-container {
     grid-area: table;
+    align-self: stretch;   /* fill both grid rows so the table's bottom edge lines up with the "0 results" pill */
     width: 100%;
     overflow-x: auto;
     border: 1px solid var(--glass-border);
@@ -3780,9 +3774,6 @@ body.dark .business-results-table td {
 }
 body.dark .business-results-table tbody tr:hover {
     background: #141211;
-}
-body.dark .business-search-section h2 {
-    color: #b09670;
 }
 body.dark .business-count,
 body.dark .business-count.has-results {
