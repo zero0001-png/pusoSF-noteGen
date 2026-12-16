@@ -2894,7 +2894,7 @@ body.dark {
     --sched-grad: linear-gradient(135deg, #6b74dc 0%, #4a52b4 50%, #2f3590 100%);   /* gradient version of --sched-acc, used on modal fills */
 }
 body.dark .dock-sched-text {
-    border-color: rgba(143, 155, 238, 0.40);   /* soft violet outline so the pill stands out from the near-black dock */
+    border-color: rgba(143, 155, 238, 0.30);   /* soft violet outline so the pill stands out from the near-black dock */
     background: #0a0909;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 1px 3px rgba(0, 0, 0, 0.35);
 }
