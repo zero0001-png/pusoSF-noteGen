@@ -387,6 +387,7 @@
 
         <!-- SCHEDULE VIEWER (calendar + stopwatch icon) -->
         <button type="button" class="dock-btn dock-btn-sched" id="scheduleDockBtn" data-label="Schedule Reporting" data-click="openScheduleModal" aria-label="Open schedule viewer">
+            <span class="dock-sched-ico">
             <svg class="dock-icon-sched" width="34" height="34" viewBox="0 0 34 34" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                 <circle cx="17" cy="17" r="17" fill="url(#schedGrad)"/>
                 <circle cx="17" cy="17" r="17" fill="url(#schedGloss)"/>
@@ -417,13 +418,15 @@
                     </linearGradient>
                 </defs>
             </svg>
-        </button>
-        <div class="dock-sched-text" id="scheduleDockText" role="status">
-            <span class="dock-sched-grid">
-                <span id="schedTextAiryn"></span>
-                <span id="schedTextWall" hidden></span>
             </span>
-        </div>
+            <span class="dock-sched-text" id="scheduleDockText">
+                <span class="dock-sched-grid">
+                    <span id="schedTextAiryn"></span>
+                    <span id="schedTextWall" hidden></span>
+                    <span id="schedTextTime" class="c tm"></span>
+                </span>
+            </span>
+        </button>
         <span class="dock-sched-divider" aria-hidden="true"></span>
 
         <!-- PUSO ADVOCATE REPORT -->
@@ -6005,36 +6008,49 @@ function shiftScheduleNow(now, minutes) {
 
 // Pure: works out what the dock should show for a given time. Touches no DOM.
 function computeDockState(now) {
-    const line = (label, name, time) =>
-        `<span class="c lbl">${label}</span> <span class="c sep" aria-hidden="true">·</span> <span class="c"><span class="nm">${name}</span></span> <span class="c tm">${time}</span>`;
+    // withTime=false omits the time cell (used when both lines share one merged time).
+    const line = (label, name, time, withTime = true) =>
+        `<span class="c lbl">${label}</span> <span class="c sep" aria-hidden="true">·</span> <span class="c"><span class="nm">${name}</span></span>` +
+        (withTime ? ` <span class="c tm">${time}</span>` : "");
 
     const pillNow = shiftScheduleNow(now, PILL_SWITCH_DELAY_MINUTES);
 
     const na = getNextAirynHour(pillNow);
-    const airyn = line("Airyn Reporting", na.name, scheduleFmtHour(na.hour));
+    const airynTime = scheduleFmtHour(na.hour);
 
     // Wall line shows from WALL_NEAR_MINUTES before the handover until it has been on screen through xx:05 after.
-    let wall = "";
+    let airyn = "", wall = "", time = "";
     const minutesToHandover = (6 - (pillNow.hour % 6)) * 60 - pillNow.minute;
     if (minutesToHandover <= WALL_NEAR_MINUTES + PILL_SWITCH_DELAY_MINUTES) {
         const nw = getNextWallBlock(pillNow);
-        wall = line("TG Wall Reporting", nw.name, nw.label);
+        if (nw.label === airynTime) {
+            // Same time on both lines: show it once, centred between them.
+            airyn = line("Airyn Reporting", na.name, airynTime, false);
+            wall = line("TG Wall Reporting", nw.name, nw.label, false);
+            time = airynTime;
+        } else {
+            airyn = line("Airyn Reporting", na.name, airynTime);
+            wall = line("TG Wall Reporting", nw.name, nw.label);
+        }
+    } else {
+        airyn = line("Airyn Reporting", na.name, airynTime);
     }
-    return { airyn, wall };
+    return { airyn, wall, time };
 }
 
 // DOM elements and last-written values are cached, so nothing is touched unless it actually changed.
-const dockCache = { els: null, airyn: null, wall: null };
+const dockCache = { els: null, airyn: null, wall: null, time: null };
 
 function updateScheduleDock(now) {
     if (!dockCache.els) {
         dockCache.els = {
             airyn: document.getElementById("schedTextAiryn"),
-            wall: document.getElementById("schedTextWall")
+            wall: document.getElementById("schedTextWall"),
+            time: document.getElementById("schedTextTime")
         };
     }
-    const { airyn, wall } = dockCache.els;
-    if (!airyn || !wall) return;
+    const { airyn, wall, time } = dockCache.els;
+    if (!airyn || !wall || !time) return;
 
     const st = computeDockState(now);
     if (st.airyn !== dockCache.airyn) {
@@ -6045,6 +6061,11 @@ function updateScheduleDock(now) {
         wall.innerHTML = st.wall;
         wall.hidden = !st.wall;
         dockCache.wall = st.wall;
+    }
+    if (st.time !== dockCache.time) {
+        time.textContent = st.time;
+        time.classList.toggle("on", !!st.time);
+        dockCache.time = st.time;
     }
 }
 
