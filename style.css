@@ -2777,8 +2777,34 @@ body.dark .dock-btn::before {
 /* =========================================================
    SCHEDULE VIEWER — dock button + modal
    ========================================================= */
-.dock-btn-sched {
-    margin-right: -2px;   /* icon sits closer to its pill */
+.dock-btn.dock-btn-sched {
+    /* Icon + schedule pill are ONE capsule and one click target. */
+    --sched-pill-bg: #e0e7ff;
+    --sched-icon-gap: 14px;
+    --sched-gap: 8px;             /* one spacing unit: icon | label | dot | name | time */
+    width: auto;
+    height: auto;
+    min-height: 44px;
+    padding: 5px 12px 5px 5px;
+    gap: var(--sched-icon-gap);   /* icon -> text, wider than the gaps inside the text */
+    justify-content: flex-start;
+    border: 1px solid rgba(99, 102, 241, 0.45);
+    border-radius: 999px;
+    background: linear-gradient(135deg, #e0e7ff, #e8ecff);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 1px 3px rgba(79, 70, 229, 0.15);
+    color: inherit;
+    font: inherit;
+    text-align: left;
+}
+/* A wide capsule shouldn't balloon like a 44px icon does on hover. */
+.dock-btn.dock-btn-sched:hover  { transform: translateY(-6px) scale(1.03); }
+.dock-btn.dock-btn-sched:active { transform: translateY(-6px) scale(1.0); }
+.dock-sched-ico {
+    position: relative;
+    flex: 0 0 auto;
+    display: inline-flex;
+    width: 34px;
+    height: 34px;
 }
 /* Calendar icon colours are driven by CSS so each theme can restyle it.
    Light: white glyph on violet.  Dark: soft mint glyph on deep slate teal.
@@ -2790,16 +2816,16 @@ body.dark .dock-btn::before {
 /* Same violet icon in both light and dark themes. */
 /* Alternative (warm amber-terracotta + soft gold glyph): swap the dark values above for
      color: #f2b872;  stop-color: #5a4230 / #3c2b1c;  .sched-ic-knock stroke: #473525 */
-.dock-btn-sched::after {
+.dock-sched-ico::after {
     content: "";
     position: absolute;
-    top: 4px;
-    right: 4px;
+    top: -1px;
+    right: -1px;
     width: 9px;
     height: 9px;
     border-radius: 50%;
     background: #22c55e;
-    border: 2px solid var(--glass-bg-strong);
+    border: 2px solid var(--sched-pill-bg);
     /* Opacity-only animation runs on the compositor (no repaint), unlike animating box-shadow. */
     animation: schedLivePulse 2.4s ease-in-out infinite;
     will-change: opacity;
@@ -2810,7 +2836,7 @@ body.dark .dock-btn::before {
     50%      { opacity: 0.4; }
 }
 @media (prefers-reduced-motion: reduce) {
-    .dock-btn-sched::after { animation: none; }
+    .dock-sched-ico::after { animation: none; }
 }
 .dock-btn:hover .dock-icon-sched {
     animation: dockSchedTick 0.5s ease;
@@ -2821,43 +2847,47 @@ body.dark .dock-btn::before {
     100% { transform: rotate(0deg) scale(1); }
 }
 .dock-sched-text {
-    position: relative;
     display: inline-flex;
     align-items: center;
-    padding: 7px 14px 7px 12px;
-    border-radius: 16px;
-    border: 1px solid rgba(99, 102, 241, 0.45);
-    background: linear-gradient(135deg, #e0e7ff, #e8ecff);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 1px 3px rgba(79, 70, 229, 0.15);
-    color: inherit;
-    font: inherit;
     font-size: 11px;
     line-height: 1.2;
-    text-align: left;
     white-space: nowrap;
-    /* display-only: not clickable, the calendar icon beside it opens the schedule */
-    cursor: default;
-    pointer-events: none;
+    /* display-only text inside the clickable capsule */
     user-select: none;
     -webkit-user-select: none;
 }
-/* Table layout: label | separator | name | time columns are shared by both lines, so the Airyn and TG Wall rows line up. */
+/* CSS grid: label | separator | name | time. Both report lines share the columns so they line up.
+   When Airyn and TG Wall show the same time, it is drawn ONCE in column 4, spanning both rows, centred. */
 .dock-sched-grid {
-    display: table;
-    border-collapse: separate;
-    border-spacing: 0 3px;
-    margin: -3px 0;               /* cancels the outer edge of border-spacing */
+    display: grid;
+    grid-template-columns: auto auto auto auto;
+    align-items: center;
+    column-gap: 0;
+    row-gap: 3px;
 }
-.dock-sched-grid > span:not([hidden]) { display: table-row; }
-.dock-sched-grid .c {
-    display: table-cell;
-    vertical-align: middle;
-    white-space: nowrap;
-}
+.dock-sched-grid > span:not([hidden]) { display: contents; }
+.dock-sched-grid .c { white-space: nowrap; }
+#schedTextAiryn > .c { grid-row: 1; }
+#schedTextWall  > .c { grid-row: 2; }
+.dock-sched-grid .c:nth-child(1) { grid-column: 1; }
+.dock-sched-grid .c:nth-child(2) { grid-column: 2; }
+.dock-sched-grid .c:nth-child(3) { grid-column: 3; }
+.dock-sched-grid .c:nth-child(4) { grid-column: 4; }
 .dock-sched-text [hidden] { display: none; }
-.dock-sched-text .lbl { font-weight: 600; opacity: 0.72; padding-right: 6px; }
-.dock-sched-text .sep { padding-right: 6px; font-weight: 800; opacity: 0.55; }   /* the "·" between label and name */
-.dock-sched-grid .c:nth-child(3) { padding-right: 8px; }                         /* gap between name chip and time */
+.dock-sched-text .lbl { font-weight: 600; opacity: 0.72; padding-right: var(--sched-gap); }
+.dock-sched-text .sep { padding-right: var(--sched-gap); font-weight: 800; opacity: 0.55; }   /* the "·" between label and name */
+.dock-sched-grid .c:nth-child(3) { padding-right: var(--sched-gap); }                         /* gap between name chip and time */
+/* Shared time: one cell, both rows, vertically centred (no divider). */
+#schedTextTime { display: none; }
+#schedTextTime.on {
+    display: flex;
+    grid-column: 4;
+    grid-row: 1 / span 2;
+    align-self: stretch;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+}
 .dock-sched-text .nm {
     display: inline-block;
     padding: 2px 9px;
@@ -2887,7 +2917,8 @@ body.dark {
     --sched-on-acc: #f1f3ff;
     --sched-grad: linear-gradient(135deg, #6b74dc 0%, #4a52b4 50%, #2f3590 100%);   /* gradient version of --sched-acc, used on modal fills */
 }
-body.dark .dock-sched-text {
+body.dark .dock-btn.dock-btn-sched {
+    --sched-pill-bg: #0a0909;
     border-color: rgba(143, 155, 238, 0.30);   /* soft violet outline so the pill stands out from the near-black dock */
     background: #0a0909;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 1px 3px rgba(0, 0, 0, 0.35);
@@ -2904,9 +2935,8 @@ body.dark .dock-icon-sched .sched-ic-b { stop-color: #2b3186; }
 body.dark .dock-icon-sched .sched-ic-knock { stroke: #3a429a; }
 body.dark .sched-now-card .sched-now-icon svg { filter: brightness(0.78) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3)); }
 @media (max-width: 560px) {
-    .dock-sched-text { font-size: 10px; padding: 6px 10px; }
-    .dock-sched-text .lbl, .dock-sched-text .sep { padding-right: 4px; }
-    .dock-sched-grid .c:nth-child(3) { padding-right: 6px; }
+    .dock-btn.dock-btn-sched { --sched-gap: 6px; --sched-icon-gap: 10px; padding: 5px 10px 5px 5px; }
+    .dock-sched-text { font-size: 10px; }
     .dock-sched-text .nm { font-size: 9.5px; padding: 2px 7px; }
 }
 
